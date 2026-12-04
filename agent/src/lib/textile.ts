@@ -105,6 +105,7 @@ export interface SwapResult {
   txHash: Hex;
   attributionTag: Hex;
   amountUsdt: string;
+  amountCngn: string;
   recipient: Address;
 }
 
@@ -158,10 +159,14 @@ export async function swapUsdtToCngn(params: SwapParams): Promise<SwapResult> {
 
   await publicClient.waitForTransactionReceipt({ hash: txHash });
 
+  // Read the recipient's cNGN balance after swap to report actual output
+  const cngnAfter = await getCngnBalance(params.recipient);
+
   return {
     txHash,
     attributionTag: ATTRIBUTION_TAG,
     amountUsdt: params.amountUsdt,
+    amountCngn: cngnAfter.toString(),
     recipient: params.recipient,
   };
 }
