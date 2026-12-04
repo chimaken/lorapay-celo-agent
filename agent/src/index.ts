@@ -1,0 +1,154 @@
+/**
+ * LoraPay Naija Agent — Settlement server for Agents Open for Business hackathon.
+ *
+ * Endpoints:
+ *   POST /v1/payout          — Trigger a USD₮ → cNGN payout to a Nigerian recipient
+ *   POST /v1/pay             — x402 payment endpoint (HTTP 402 flow)
+ *   GET  /v1/balance/:addr   — Check USD₮ or cNGN balance
+ *   GET  /health             — Health check
+ *
+ * Environment variables:
+ *   AGENT_PRIVATE_KEY        — Hex private key for the agent wallet
+ *   AGENT_WALLET_ADDRESS     — Public address (for x402 PayTo registration)
+ *   PORT                     — Server port (default 3000)
+ */
+
+import "dotenv/config";
+import { Hono } from "hono";
+import { serve } from "@hono/node-server";
+import { type Hex, type Address, formatUnits } from "viem";
+import { swapUsdtToCngn, getUsdtBalance, getCngnBalance } from "./lib/textile.js";
+import { ATTRIBUTION_TAG, getPayToAddress } from "./lib/attribution.js";
+
+const app = new Hono();
+
+// ─── Health ────────────────────────────────────────────────────────────
+
+app.get("/health", (c) => {
+  return c.json({
+    status: "ok",
+    agent: "lorapay-naija-agent",
+    attributionTag: ATTRIBUTION_TAG,
+    payToAddress: process.env.AGENT_WALLET_ADDRESS ?? "not set",
+    network: "celo-mainnet",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// ─── Payout: USD₮ → cNGN via Textile FX ──────────────────────────────
+
+app.post("/v1/payout", async (c) => {
+  try {
+    const body = await c.req.json<{
+      amountUsdt: string;
+      minAmountCngn: string;
+      recipient: Address;
+    }>();
+
+    const { amountUsdt, minAmountCngn, recipient } = body;
+
+    if (!amountUsdt || !minAmountCngn || !recipient) {
+      return c.json({ error: "Missing required fields: amountUsdt, minAmountCngn, recipient" }, 400);
+    }
+
+    const privateKey = process.env.AGENT_PRIVATE_KEY as Hex;
+    if (!privateKey) {
+      return c.json({ error: "AGENT_PRIVATE_KEY not configured" }, 500);
+    }
+
+    console.log(`[payout] ${amountUsdt} USD₮ → cNGN for ${recipient}`);
+
+    const result = await swapUsdtToCngn({
+      amountUsdt,
+      minAmountCngn,
+      recipient,
+      privateKey,
+    });
+
+    console.log(`[payout] tx confirmed: ${result.txHash}`);
+
+    return c.json({
+      success: true,
+      txHash: result.txHash,
+      attributionTag: result.attributionTag,
+      amountUsdt: result.amountUsdt,
+      recipient: result.recipient,
+      explorerUrl: `https://celoscan.io/tx/${result.txHash}`,
+    });
+  } catch (err) {
+    console.error("[payout] error:", err);
+    return c.json({ error: String(err) }, 500);
+  }
+});
+
+// ─── x402 Payment endpoint ────────────────────────────────────────────
+
+app.post("/v1/pay", async (c) => {
+  // x402 flow: if no payment header, return 402 with price
+  const paymentHeader = c.req.header("X-Payment");
+
+  if (!paymentHeader) {
+    // Return 402 Payment Required with pricing info
+    return c.json(
+      {
+        error: "Payment Required",
+        price: "0.01",
+        currency: "cNGN",
+        token: "0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f",
+        network: "celo",
+        payTo: getPayToAddress(),
+        facilitator: "https://x402.celo.org",
+      },
+      402
+    );
+  }
+
+  // TODO: Verify x402 payment via Celo facilitator
+  // For now, acknowledge the payment header
+  return c.json({
+    success: true,
+    message: "Payment received (verification pending)",
+    paymentHeader: paymentHeader.slice(0, 20) + "...",
+  });
+});
+
+// ─── Balance lookup ───────────────────────────────────────────────────
+
+app.get("/v1/balance/:address", async (c) => {
+  try {
+    const address = c.req.param("address") as Address;
+    const token = c.req.query("token") ?? "usdt";
+
+    if (token === "cngn") {
+      const balance = await getCngnBalance(address);
+      return c.json({
+        address,
+        token: "cNGN",
+        balance: formatUnits(balance, 18),
+        raw: balance.toString(),
+      });
+    }
+
+    const balance = await getUsdtBalance(address);
+    return c.json({
+      address,
+      token: "USD₮",
+      balance: formatUnits(balance, 18),
+      raw: balance.toString(),
+    });
+  } catch (err) {
+    return c.json({ error: String(err) }, 500);
+  }
+});
+
+// ─── Start server ─────────────────────────────────────────────────────
+
+const port = parseInt(process.env.PORT ?? "3000", 10);
+
+console.log(`LoraPay Naija Agent starting on port ${port}`);
+console.log(`Attribution tag: ${ATTRIBUTION_TAG}`);
+console.log(`Network: Celo Mainnet`);
+
+serve({ fetch: app.fetch, port }, (info) => {
+  console.log(`Server running at http://localhost:${info.port}`);
+});
