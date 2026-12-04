@@ -2,10 +2,12 @@
  * LoraPay Naija Agent — Settlement server for Agents Open for Business hackathon.
  *
  * Endpoints:
- *   POST /v1/payout          — Trigger a USD₮ → cNGN payout to a Nigerian recipient
- *   POST /v1/pay             — x402 payment endpoint (HTTP 402 flow)
- *   GET  /v1/balance/:addr   — Check USD₮ or cNGN balance
- *   GET  /health             — Health check
+ *   POST /v1/payout              — Trigger a USD₮ → cNGN payout to a Nigerian recipient
+ *   POST /v1/voucher/offline     — Settle an offline-signed voucher (THE INNOVATION)
+ *   POST /v1/voucher/create-demo — Create a test voucher (simulates phone-side signing)
+ *   POST /v1/pay                 — x402 payment endpoint (HTTP 402 flow)
+ *   GET  /v1/balance/:addr       — Check USD₮ or cNGN balance
+ *   GET  /health                 — Health check
  *
  * Environment variables:
  *   AGENT_PRIVATE_KEY        — Hex private key for the agent wallet
@@ -19,6 +21,7 @@ import { serve } from "@hono/node-server";
 import { type Hex, type Address, formatUnits } from "viem";
 import { swapUsdtToCngn, getUsdtBalance, getCngnBalance } from "./lib/textile.js";
 import { ATTRIBUTION_TAG, getPayToAddress } from "./lib/attribution.js";
+import { settleVoucher, createOfflineVoucher, type OfflineVoucher } from "./lib/voucher.js";
 
 const app = new Hono();
 
@@ -96,7 +99,7 @@ app.post("/v1/pay", async (c) => {
         currency: "cNGN",
         token: "0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f",
         network: "celo",
-        payTo: getPayToAddress(),
+        payTo: getPayToAddress((process.env.AGENT_WALLET_ADDRESS ?? "0x0") as `0x${string}`),
         facilitator: "https://x402.celo.org",
       },
       402
@@ -137,6 +140,95 @@ app.get("/v1/balance/:address", async (c) => {
       raw: balance.toString(),
     });
   } catch (err) {
+    return c.json({ error: String(err) }, 500);
+  }
+});
+
+// ─── Offline Voucher Settlement (THE INNOVATION) ──────────────────────
+//
+// This is what makes LoraPay different from every other hackathon entry.
+// A payer with no internet signs a voucher on their phone (biometric-gated),
+// the voucher travels via BLE mesh through nearby phones, and when any
+// relay phone hits the internet, it POSTs the voucher here. We verify the
+// EIP-712 signature, check expiry/nonce, execute the Textile FX swap
+// (USD₮ → cNGN) on Celo mainnet, and return a signed receipt that travels
+// back the same way.
+//
+// Content-Type: application/vnd.lorapay.voucher+json
+// This matches the Bridgewise Mesh protocol so existing mesh relays work.
+
+const VOUCHER_CT = "application/vnd.lorapay.voucher+json";
+
+app.post("/v1/voucher/offline", async (c) => {
+  try {
+    const contentType = c.req.header("Content-Type") ?? "";
+    const body = await c.req.json<OfflineVoucher>();
+
+    // Validate required fields
+    if (!body.nonce || !body.sessionKey || !body.payee || !body.signature) {
+      return c.json({ error: "Missing required voucher fields" }, 400);
+    }
+
+    const privateKey = process.env.AGENT_PRIVATE_KEY as Hex;
+    if (!privateKey) {
+      return c.json({ error: "AGENT_PRIVATE_KEY not configured" }, 500);
+    }
+
+    // Convert string amounts to bigint
+    const voucher: OfflineVoucher = {
+      ...body,
+      amountUsdt: BigInt(body.amountUsdt as unknown as string),
+      minAmountCngn: BigInt(body.minAmountCngn as unknown as string),
+    };
+
+    console.log(`[voucher] Received offline voucher ${voucher.nonce.slice(0, 10)}...`);
+    console.log(`[voucher] From session key ${voucher.sessionKey}, payee ${voucher.payee}`);
+    console.log(`[voucher] Created at ${new Date(voucher.createdAt * 1000).toISOString()}`);
+    console.log(`[voucher] Content-Type: ${contentType}`);
+
+    const receipt = await settleVoucher(voucher, privateKey);
+
+    console.log(`[voucher] Result: ${receipt.status} ${receipt.txHash ?? receipt.reason ?? ""}`);
+
+    return c.json(receipt, receipt.status === "confirmed" ? 200 : receipt.status === "retry" ? 202 : 400);
+  } catch (err) {
+    console.error("[voucher] error:", err);
+    return c.json({ error: String(err) }, 500);
+  }
+});
+
+// ─── Demo: Create a test voucher (simulates phone-side offline signing) ─
+
+app.post("/v1/voucher/create-demo", async (c) => {
+  try {
+    const body = await c.req.json<{
+      sessionPrivateKey: Hex;
+      payee: Address;
+      amountUsdt: string;
+      minAmountCngn: string;
+    }>();
+
+    if (!body.sessionPrivateKey || !body.payee || !body.amountUsdt || !body.minAmountCngn) {
+      return c.json({ error: "Missing fields: sessionPrivateKey, payee, amountUsdt, minAmountCngn" }, 400);
+    }
+
+    const voucher = await createOfflineVoucher({
+      sessionPrivateKey: body.sessionPrivateKey,
+      payee: body.payee,
+      amountUsdt: BigInt(body.amountUsdt),
+      minAmountCngn: BigInt(body.minAmountCngn),
+    });
+
+    return c.json({
+      voucher: {
+        ...voucher,
+        amountUsdt: voucher.amountUsdt.toString(),
+        minAmountCngn: voucher.minAmountCngn.toString(),
+      },
+      instructions: "POST this voucher to /v1/voucher/offline with Content-Type: application/vnd.lorapay.voucher+json to simulate a mesh-relayed offline payment.",
+    });
+  } catch (err) {
+    console.error("[voucher/create-demo] error:", err);
     return c.json({ error: String(err) }, 500);
   }
 });
