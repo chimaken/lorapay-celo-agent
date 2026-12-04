@@ -18,12 +18,29 @@
 import "dotenv/config";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { type Hex, type Address, formatUnits } from "viem";
+import { resolve } from "path";
 import { swapUsdtToCngn, getUsdtBalance, getCngnBalance } from "./lib/textile.js";
 import { ATTRIBUTION_TAG, getPayToAddress } from "./lib/attribution.js";
 import { settleVoucher, createOfflineVoucher, type OfflineVoucher } from "./lib/voucher.js";
 
 const app = new Hono();
+
+// ─── Static files (dashboard) ──────────────────────────────────────────
+
+app.use("/static/*", serveStatic({ root: resolve(__dirname, "../../web") }));
+
+app.get("/", async (c) => {
+  const fs = await import("fs");
+  const htmlPath = resolve(__dirname, "../../web/index.html");
+  try {
+    const html = fs.readFileSync(htmlPath, "utf-8");
+    return c.html(html);
+  } catch {
+    return c.json({ message: "Dashboard not found. Check web/index.html exists." }, 404);
+  }
+});
 
 // ─── Health ────────────────────────────────────────────────────────────
 

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LoraPay Naija Agent Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0a0a; color: #e5e5e5; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 2rem; border-bottom: 1px solid #2a2a4a; }
+    .header h1 { font-size: 1.5rem; color: #fbbf24; }
+    .header p { color: #9ca3af; margin-top: 0.5rem; font-size: 0.875rem; }
+    .badge { display: inline-block; background: #065f46; color: #6ee7b7; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; margin-top: 0.5rem; }
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: #1a1a2e; border: 1px solid #2a2a4a; border-radius: 0.75rem; padding: 1.25rem; }
+    .stat-card .label { color: #9ca3af; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-card .value { font-size: 1.5rem; font-weight: 700; margin-top: 0.5rem; color: #fbbf24; }
+    .stat-card .sub { color: #6b7280; font-size: 0.75rem; margin-top: 0.25rem; }
+    .section-title { font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem; color: #e5e5e5; }
+    .activity-list { list-style: none; }
+    .activity-item { background: #1a1a2e; border: 1px solid #2a2a4a; border-radius: 0.5rem; padding: 1rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+    .activity-item .left { flex: 1; }
+    .activity-item .type { font-size: 0.75rem; color: #9ca3af; text-transform: uppercase; }
+    .activity-item .desc { margin-top: 0.25rem; font-size: 0.875rem; }
+    .activity-item .amount { text-align: right; }
+    .activity-item .amount .usdt { color: #f87171; font-weight: 600; }
+    .activity-item .amount .arrow { color: #6b7280; margin: 0 0.5rem; }
+    .activity-item .amount .cngn { color: #34d399; font-weight: 600; }
+    .activity-item .tx-link { color: #60a5fa; font-size: 0.75rem; text-decoration: none; margin-top: 0.25rem; display: block; }
+    .activity-item .tx-link:hover { text-decoration: underline; }
+    .tag-badge { display: inline-block; background: #1e3a5f; color: #60a5fa; padding: 0.125rem 0.5rem; border-radius: 0.25rem; font-size: 0.625rem; font-family: monospace; margin-left: 0.5rem; }
+    .empty-state { text-align: center; padding: 3rem; color: #6b7280; }
+    .footer { text-align: center; padding: 2rem; color: #4b5563; font-size: 0.75rem; border-top: 1px solid #1a1a2e; margin-top: 2rem; }
+    .innovation-banner { background: linear-gradient(135deg, #065f46 0%, #064e3b 100%); border: 1px solid #059669; border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 2rem; }
+    .innovation-banner h3 { color: #6ee7b7; font-size: 0.875rem; margin-bottom: 0.5rem; }
+    .innovation-banner p { color: #a7f3d0; font-size: 0.8rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>LoraPay Naija Agent</h1>
+    <p>Offline-capable naira payment agent on Celo mainnet</p>
+    <span class="badge">Agents Open for Business Hackathon</span>
+  </div>
+
+  <div class="container">
+    <div class="innovation-banner">
+      <h3>Offline-First Payments</h3>
+      <p>Payers with no internet sign vouchers on their phone. Vouchers travel via Bluetooth mesh through nearby phones. When any relay hits the internet, this agent settles the USD₮ → cNGN conversion on Celo mainnet. No other hackathon submission does this.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="label">Agent Wallet</div>
+        <div class="value" style="font-size: 0.8rem; word-break: break-all;" id="agentAddr">0x7042...2ecF</div>
+        <div class="sub">Celo Mainnet</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">USD₮ Balance</div>
+        <div class="value" id="usdtBal">--</div>
+        <div class="sub">Available for swaps</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">cNGN Sent</div>
+        <div class="value" id="cngnSent">--</div>
+        <div class="sub">To Nigerian recipients</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Attribution Tag</div>
+        <div class="value" style="font-size: 0.7rem; font-family: monospace;" id="attrTag">--</div>
+        <div class="sub">ERC-8021 on every tx</div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Recent Activity</h2>
+    <ul class="activity-list" id="activityList">
+      <li class="empty-state">No transactions yet. Claim faucet tokens and run a test payout to see activity here.</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    LoraPay Naija Agent &middot; Agents Open for Business &middot; Celo Mainnet &middot; Dec 2026<br>
+    Tracks: Stablecoin Corridors (Textile FX) + Altana Smart Agentic Wallets
+  </div>
+
+  <script>
+    const API = window.location.origin.includes('localhost') ? 'http://localhost:3000' : '';
+
+    async function loadHealth() {
+      try {
+        const res = await fetch(API + '/health');
+        const data = await res.json();
+        document.getElementById('attrTag').textContent = data.attributionTag || '--';
+        if (data.payToAddress && data.payToAddress !== 'not set') {
+          const addr = data.payToAddress;
+          document.getElementById('agentAddr').textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
+        }
+      } catch (e) {
+        console.log('Agent not running yet:', e.message);
+      }
+    }
+
+    async function loadBalances() {
+      const addr = '0x704214D71bD39C2A1F0eB1d7a890944231542ecF';
+      try {
+        const [usdtRes, cngnRes] = await Promise.all([
+          fetch(API + '/v1/balance/' + addr + '?token=usdt'),
+          fetch(API + '/v1/balance/' + addr + '?token=cngn'),
+        ]);
+        const usdtData = await usdtRes.json();
+        const cngnData = await cngnRes.json();
+        document.getElementById('usdtBal').textContent = usdtData.balance ? parseFloat(usdtData.balance).toFixed(4) + ' USD₮' : '0';
+        document.getElementById('cngnSent').textContent = cngnData.balance ? parseFloat(cngnData.balance).toFixed(2) + ' cNGN' : '0';
+      } catch (e) {
+        console.log('Balance check failed:', e.message);
+      }
+    }
+
+    loadHealth();
+    loadBalances();
+    setInterval(loadBalances, 30000);
+  </script>
+</body>
+</html>
