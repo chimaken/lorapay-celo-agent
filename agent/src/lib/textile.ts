@@ -8,6 +8,7 @@
 import {
   createPublicClient,
   createWalletClient,
+  encodeFunctionData,
   http,
   parseUnits,
   type Hex,
@@ -74,9 +75,11 @@ const REACTOR_ABI = [
 
 // ─── Clients ───────────────────────────────────────────────────────────
 
+const RPC_URL = process.env.CELO_RPC_URL || "https://celo.drpc.org";
+
 const publicClient = createPublicClient({
   chain: celo,
-  transport: http("https://forno.celo.org"),
+  transport: http(RPC_URL),
 });
 
 function getWalletClient(privateKey: Hex) {
@@ -84,7 +87,7 @@ function getWalletClient(privateKey: Hex) {
   return createWalletClient({
     account,
     chain: celo,
-    transport: http("https://forno.celo.org"),
+    transport: http(RPC_URL),
   });
 }
 
@@ -183,9 +186,6 @@ function encodeSwapData(order: {
   recipient: Address;
   deadline: bigint;
 }): Hex {
-  // Simplified encoding — in production, use viem's encodeFunctionData
-  // with the full reactor ABI for correct selector + packing
-  const { encodeFunctionData } = require("viem");
   return encodeFunctionData({
     abi: REACTOR_ABI,
     functionName: "swap",
