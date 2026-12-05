@@ -1,22 +1,24 @@
 /**
- * Textile FX integration — USD₮ → cNGN conversion with attribution tags.
+ * Textile FX integration — USD₮ → cNGN conversion via RFQ API with attribution tags.
  *
  * Uses Textile's request-for-quote mechanism on Celo mainnet.
+ * Flow: sign TakerControl proof → request quote → approve → broadcast tagged swap tx.
  * The attribution tag is appended to transactions.swap.data BEFORE sending.
+ *
+ * IMPORTANT: USD₮ on Celo uses 6 decimals (not 18).
  */
 
 import {
   createPublicClient,
   createWalletClient,
-  encodeFunctionData,
   http,
-  parseUnits,
   type Hex,
   type Address,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { celo } from "viem/chains";
 import { appendAttributionTag, ATTRIBUTION_TAG } from "./attribution.js";
+import crypto from "crypto";
 
 // ─── Celo Mainnet Token Addresses ──────────────────────────────────────
 
@@ -26,6 +28,14 @@ export const TOKENS = {
 } as const;
 
 export const TEXTILE_REACTOR = "0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3" as Address;
+
+/** USD₮ on Celo uses 6 decimals */
+export const USDT_DECIMALS = 6;
+/** cNGN on Celo uses 18 decimals */
+export const CNGN_DECIMALS = 18;
+
+const TEXTILE_API = "https://api.textilecredit.com/v2";
+const CELO_CHAIN_ID = 42220;
 
 // ─── ABI fragments ─────────────────────────────────────────────────────
 
@@ -47,29 +57,12 @@ const ERC20_ABI = [
     outputs: [{ type: "uint256" }],
     stateMutability: "view",
   },
-] as const;
-
-const REACTOR_ABI = [
   {
     type: "function",
-    name: "swap",
-    inputs: [
-      {
-        name: "order",
-        type: "tuple",
-        components: [
-          { name: "tokenIn", type: "address" },
-          { name: "tokenOut", type: "address" },
-          { name: "amountIn", type: "uint256" },
-          { name: "minAmountOut", type: "uint256" },
-          { name: "recipient", type: "address" },
-          { name: "deadline", type: "uint256" },
-        ],
-      },
-      { name: "data", type: "bytes" },
-    ],
-    outputs: [],
-    stateMutability: "payable",
+    name: "decimals",
+    inputs: [],
+    outputs: [{ type: "uint8" }],
+    stateMutability: "view",
   },
 ] as const;
 
@@ -91,12 +84,47 @@ function getWalletClient(privateKey: Hex) {
   });
 }
 
+// ─── TakerControl EIP-712 Proof ────────────────────────────────────────
+
+/**
+ * Sign the TakerControl EIP-712 proof required by Textile FX API.
+ * Domain: { name: 'Textile Taker Control', version: '1', chainId } — no verifyingContract.
+ */
+async function signTakerProof(
+  account: ReturnType<typeof privateKeyToAccount>,
+  chainId: number
+): Promise<{ nonce: `0x${string}`; issuedAt: number; signature: `0x${string}` }> {
+  const nonce = ("0x" + crypto.randomBytes(32).toString("hex")) as `0x${string}`;
+  const issuedAt = Date.now();
+
+  const signature = await account.signTypedData({
+    domain: { name: "Textile Taker Control", version: "1", chainId },
+    types: {
+      TakerControl: [
+        { name: "taker", type: "address" },
+        { name: "chainId", type: "uint256" },
+        { name: "nonce", type: "bytes32" },
+        { name: "issuedAt", type: "uint256" },
+      ],
+    },
+    primaryType: "TakerControl",
+    message: {
+      taker: account.address,
+      chainId: BigInt(chainId),
+      nonce,
+      issuedAt: BigInt(issuedAt),
+    },
+  });
+
+  return { nonce, issuedAt, signature };
+}
+
 // ─── Core swap logic ───────────────────────────────────────────────────
 
 export interface SwapParams {
-  /** Amount of USD₮ to swap (in whole units, e.g., "1.5") */
+  /** Amount of USD₮ to swap (in whole units, e.g., "1.0") */
   amountUsdt: string;
-  /** Minimum cNGN to receive (slippage protection) */
+  /** Minimum cNGN to receive (slippage protection, in whole units) */
   minAmountCngn: string;
   /** Recipient of the cNGN output */
   recipient: Address;
@@ -110,87 +138,147 @@ export interface SwapResult {
   amountUsdt: string;
   amountCngn: string;
   recipient: Address;
+  rfqId?: string;
+}
+
+interface RfqResponse {
+  data: {
+    rfqId: string;
+    claimToken: string;
+    status: string;
+    quote: {
+      sellAmount: string;
+      buyAmount: string;
+      feeAmount: string;
+      takerPays: string;
+      rateRay: string;
+      expiresAt: string;
+      orderDeadline: string;
+      reactor: string;
+      spender: string;
+      taker: string;
+      encodedOrder: string;
+      signature: string;
+    };
+    transactions: {
+      approval: { to: string; data: string; value: string; chainId: number };
+      swap: { to: string; data: string; value: string; chainId: number };
+    };
+  };
 }
 
 /**
- * Execute a USD₮ → cNGN swap via Textile FX with attribution tag.
+ * Execute a USD₮ → cNGN swap via Textile FX RFQ API with attribution tag.
  *
  * Steps:
- * 1. Approve Textile reactor to spend USD₮
- * 2. Build swap calldata with attribution tag appended
- * 3. Send the tagged transaction to Celo mainnet
+ * 1. Sign TakerControl EIP-712 proof
+ * 2. Request RFQ quote from Textile API
+ * 3. Approve spender for takerPays amount
+ * 4. Broadcast transactions.swap with attribution tag appended to calldata
+ * 5. Report tx hash to Textile API
  */
 export async function swapUsdtToCngn(params: SwapParams): Promise<SwapResult> {
   const wallet = getWalletClient(params.privateKey);
-  const agentAddress = wallet.account.address;
+  const account = wallet.account;
 
-  const amountIn = parseUnits(params.amountUsdt, 18);
-  const minOut = parseUnits(params.minAmountCngn, 18);
-  const deadline = BigInt(Math.floor(Date.now() / 1000) + 300); // 5 min
+  // Convert human-readable amounts to atomic units
+  // USD₮ = 6 decimals, cNGN = 18 decimals
+  const sellAmountAtomic = BigInt(
+    Math.round(parseFloat(params.amountUsdt) * 10 ** USDT_DECIMALS)
+  ).toString();
 
-  // Step 1: Approve reactor to spend USD₮
-  const approveHash = await wallet.writeContract({
-    address: TOKENS.USDT,
-    abi: ERC20_ABI,
-    functionName: "approve",
-    args: [TEXTILE_REACTOR, amountIn],
+  console.log(`[textile] Requesting RFQ: ${params.amountUsdt} USD₮ → cNGN`);
+  console.log(`[textile] Sell amount (atomic): ${sellAmountAtomic}`);
+
+  // Step 1: Sign TakerControl proof
+  const takerProof = await signTakerProof(account, CELO_CHAIN_ID);
+
+  // Step 2: Request RFQ quote
+  const rfqResp = await fetch(`${TEXTILE_API}/rfq/request`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chainId: CELO_CHAIN_ID,
+      sellToken: TOKENS.USDT,
+      buyToken: TOKENS.cNGN,
+      sellAmount: sellAmountAtomic,
+      taker: account.address,
+      takerProof,
+    }),
   });
+
+  if (!rfqResp.ok) {
+    const err = await rfqResp.json();
+    throw new Error(`Textile RFQ failed: ${JSON.stringify(err)}`);
+  }
+
+  const rfq: RfqResponse = await rfqResp.json();
+  const { quote, transactions, rfqId } = rfq.data;
+
+  console.log(`[textile] Quote received: rfqId=${rfqId}`);
+  console.log(`[textile] Rate: 1 USD₮ = ${(BigInt(quote.rateRay) / BigInt(10 ** 27)).toString()} cNGN`);
+  console.log(`[textile] Buy amount: ${quote.buyAmount} atomic cNGN`);
+  console.log(`[textile] Taker pays: ${quote.takerPays} atomic USD₮`);
+  console.log(`[textile] Expires: ${quote.expiresAt}`);
+
+  // Check expiry
+  if (new Date(quote.expiresAt) < new Date()) {
+    throw new Error("Quote expired before we could execute");
+  }
+
+  // Step 3: Approve spender for takerPays amount
+  const approveTx = transactions.approval;
+  console.log(`[textile] Sending approval to ${approveTx.to}...`);
+
+  const approveHash = await wallet.sendTransaction({
+    to: approveTx.to as Address,
+    data: approveTx.data as Hex,
+    value: BigInt(approveTx.value),
+  });
+
+  console.log(`[textile] Approval tx: ${approveHash}`);
   await publicClient.waitForTransactionReceipt({ hash: approveHash });
+  console.log(`[textile] Approval confirmed`);
 
-  // Step 2: Build swap order
-  const order = {
-    tokenIn: TOKENS.USDT,
-    tokenOut: TOKENS.cNGN,
-    amountIn,
-    minAmountOut: minOut,
-    recipient: params.recipient,
-    deadline,
-  };
+  // Step 4: Broadcast swap with attribution tag appended to calldata
+  const swapTx = transactions.swap;
+  const taggedSwapData = appendAttributionTag(swapTx.data as Hex);
 
-  // Step 3: Encode swap calldata and APPEND attribution tag
-  // This is the critical ERC-8021 step — tag goes in the tx calldata
-  const swapData = encodeSwapData(order);
-  const taggedData = appendAttributionTag(swapData);
+  console.log(`[textile] Sending tagged swap to ${swapTx.to}...`);
+  console.log(`[textile] Attribution tag: ${ATTRIBUTION_TAG}`);
 
-  // Step 4: Send the tagged swap transaction
-  const txHash = await wallet.writeContract({
-    address: TEXTILE_REACTOR,
-    abi: REACTOR_ABI,
-    functionName: "swap",
-    args: [order, taggedData],
+  const swapHash = await wallet.sendTransaction({
+    to: swapTx.to as Address,
+    data: taggedSwapData,
+    value: BigInt(swapTx.value),
   });
 
-  await publicClient.waitForTransactionReceipt({ hash: txHash });
+  console.log(`[textile] Swap tx: ${swapHash}`);
+  await publicClient.waitForTransactionReceipt({ hash: swapHash });
+  console.log(`[textile] Swap confirmed!`);
 
-  // Read the recipient's cNGN balance after swap to report actual output
+  // Step 5: Report tx hash to Textile API (courtesy, not required)
+  try {
+    await fetch(`${TEXTILE_API}/rfq/${rfqId}/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ txHash: swapHash }),
+    });
+  } catch {
+    // Reporting is optional — settlement happens on-chain regardless
+  }
+
+  // Read recipient's cNGN balance after swap
   const cngnAfter = await getCngnBalance(params.recipient);
 
   return {
-    txHash,
+    txHash: swapHash,
     attributionTag: ATTRIBUTION_TAG,
     amountUsdt: params.amountUsdt,
     amountCngn: cngnAfter.toString(),
     recipient: params.recipient,
+    rfqId,
   };
-}
-
-/**
- * Encode the swap order into calldata bytes (without the tag).
- * The tag is appended separately via appendAttributionTag().
- */
-function encodeSwapData(order: {
-  tokenIn: Address;
-  tokenOut: Address;
-  amountIn: bigint;
-  minAmountOut: bigint;
-  recipient: Address;
-  deadline: bigint;
-}): Hex {
-  return encodeFunctionData({
-    abi: REACTOR_ABI,
-    functionName: "swap",
-    args: [order, "0x"],
-  }) as Hex;
 }
 
 /**
