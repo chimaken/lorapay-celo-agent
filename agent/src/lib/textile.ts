@@ -17,7 +17,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { celo } from "viem/chains";
-import { appendAttributionTag, ATTRIBUTION_TAG } from "./attribution.js";
+import { appendAttributionTag, ATTRIBUTION_SUFFIX } from "./attribution.js";
 import crypto from "crypto";
 
 // ─── Celo Mainnet Token Addresses ──────────────────────────────────────
@@ -245,7 +245,7 @@ export async function swapUsdtToCngn(params: SwapParams): Promise<SwapResult> {
   const taggedSwapData = appendAttributionTag(swapTx.data as Hex);
 
   console.log(`[textile] Sending tagged swap to ${swapTx.to}...`);
-  console.log(`[textile] Attribution tag: ${ATTRIBUTION_TAG}`);
+  console.log(`[textile] Attribution suffix: ${ATTRIBUTION_SUFFIX}`);
 
   const swapHash = await wallet.sendTransaction({
     to: swapTx.to as Address,
@@ -273,7 +273,7 @@ export async function swapUsdtToCngn(params: SwapParams): Promise<SwapResult> {
 
   return {
     txHash: swapHash,
-    attributionTag: ATTRIBUTION_TAG,
+    attributionTag: ATTRIBUTION_SUFFIX,
     amountUsdt: params.amountUsdt,
     amountCngn: cngnAfter.toString(),
     recipient: params.recipient,

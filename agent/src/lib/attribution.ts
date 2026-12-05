@@ -2,33 +2,47 @@
  * Attribution tag wiring for ERC-8021 compliance.
  *
  * CRITICAL: This tag MUST be appended to every transaction's calldata
- * BEFORE the first mainnet transaction. Tags cannot be added retroactively.
+ * BEFORE the transaction is sent. Untagged transactions never count.
  *
- * For Textile FX swaps: append to transactions.swap.data
- * For x402 payments: register PayTo address instead (x402 txs don't carry tags)
+ * Official tag assigned by Loops House: celo_056e29532343
+ * Source: loops.house "REQUIRED FOR THIS EVENT" modal.
+ *
+ * ERC-8021 suffix layout (25+ bytes, read backwards from calldata end):
+ *   schemaData  = codes.join(',') ASCII + codesLength (1 byte)
+ *   schemaId    = 0x00
+ *   ercMarker   = 0x80218021802180218021802180218021 (16 bytes)
+ *
+ * Verified on-chain: tx 0x3c10399f6a0cdec082b9acfe6f7bca812c3db8eea9cf6f0bef83b1ae01ce92be
  */
 
-import { keccak256, toHex, encodePacked, type Hex } from "viem";
+const OFFICIAL_TAG = "celo_056e29532343";
 
-// Unique attribution tag for this hackathon submission.
-// Replace with your actual tag from the loops.house playground if different.
-const TAG_SOURCE = "lorapay-naija-agent-agents-open-for-business-2026";
-export const ATTRIBUTION_TAG = keccak256(toHex(TAG_SOURCE)).slice(0, 10) as `0x${string}`; // 0x + 4 bytes = 10 chars
+/** Full ERC-8021 data suffix for the official Loops House tag. */
+export const ATTRIBUTION_SUFFIX: `0x${string}` =
+  ("0x" +
+    Buffer.from(OFFICIAL_TAG, "utf8").toString("hex") +
+    OFFICIAL_TAG.length.toString(16).padStart(2, "0") +
+    "00" +
+    "8021".repeat(8)) as `0x${string}`;
+
+/** Back-compat alias — the official tag string identifier. */
+export const ATTRIBUTION_TAG = "celo_056e29532343";
 
 /**
- * Append the ERC-8021 attribution tag to arbitrary calldata.
+ * Append the ERC-8021 attribution suffix to arbitrary calldata.
  * Used for Textile FX swaps and any other onchain tx we build.
+ * (Smart contracts ignore extra data appended beyond expected arguments.)
  */
 export function appendAttributionTag(data: `0x${string}`): `0x${string}` {
-  return encodePacked(["bytes", "bytes4"], [data, ATTRIBUTION_TAG]) as `0x${string}`;
+  return (data + ATTRIBUTION_SUFFIX.slice(2)) as `0x${string}`;
 }
 
 /**
- * Check if calldata already carries our attribution tag.
+ * Check if calldata already carries our attribution suffix (marker at the end).
  */
 export function hasAttributionTag(data: `0x${string}`): boolean {
-  if (data.length < 10) return false;
-  return data.slice(-8) === ATTRIBUTION_TAG.slice(2);
+  const marker = "80218021802180218021802180218021";
+  return data.endsWith(marker);
 }
 
 /**
