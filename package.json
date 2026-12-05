@@ -2,6 +2,7 @@
   "name": "lorapay-celo-agent-deploy",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@hono/vercel": "^1.0.1",
     "hono": "^4.6.0",
