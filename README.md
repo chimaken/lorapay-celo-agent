@@ -1,107 +1,163 @@
 # LoraPay Naija Agent
 
-'s phone
-```
+Offline-capable naira payment agent on **Celo mainnet** — built for the [Agents Open for Business](https://www.loops.house/agents-open-for-business) hackathon (Loops House / Celo, Dec 2026).
 
-Offline-capable naira payment agent for the **Agents Open## Tracks
+Adapts the Bridgewise Aevum Pay architecture — offline-signed payment vouchers carried over a Bluetooth mesh, settled by a gas-paying settlement agent — to Celo with a naira-corridor focus.
 
-- **Stable for Business** hackcoin Corridors (Textile FX)** — tagged USD₮ →athon (Loops House / Celo).
+## The Innovation: Offline-First Payments
 
-Adapts the Brid cNGN conversion reaching independent Nigerian recipientsgewise Aevum Pay architecture —
-- **Alt offline signed payment vouchers carried over a BLEana Smart Agentic Wallets** — session-key wallet with mesh, settled by a gas-paying agent — to **C cap/allowlistelo mainnet**/expiry/revoke
+Every other submission is an online-only agent. LoraPay works **when the payer has no internet**:
 
-## with a naira Quick Start
-
-```-corridor focus.bash
-# 
-
-## The Innovation: Offline-1. Copy env and fill in your agent wallet key
-First Payments
-
-**cp .env.exampleNo other hackathon submission does .env
-
-# 2. this.** Every other team is building online-only agents. LoraPay works Install agent dependencies
-cd agent && npm install
-
-# 3. Register ERC-80 when the payer has no internet.
-
-###04 identity (do this How it works
-
-1. A Nigerian freelancer in a FIRST low-connectivity area opens the app, before any mainnet tx)
-npx tsx src/register and approves a payout-erc80
-2. Their phone signs an EIP-712 voucher04.ts
-
-# 4. Run the agent
-npm run dev
-
-# 5. locally (biometric-gated via Test an online payout
-curl -X POST http Android Keystore) — **no internet needed**
-3. The signed://localhost:3000/v voucher travels via **Bluetooth mesh1/payout \
-  -H** through nearby phones until "Content-Type: application/json" \
-  -d one with connectivity uploads it
-4. The L '{"amountUsdt":"0.0oraPay agent receives the voucher at `POST /v5","minAmountCngn":"1/voucher/offline`, verifies50","recipient":"0x..."}'
-
-# 6. Test the signature, checks expiry and nonce replay protection
-5 an offline voucher (the innovation)
-curl -. The agent executes a **Textile FX swap** (USD₮ → cNGN)X POST http://localhost:3000/v1/voucher/create-demo \
-  - on Celo mainnet with an ERC-802H "Content-Type1 attribution tag
-6. c: application/json" \
-  -NGN lands in the recipient's wallet
-7.d '{"sessionPrivateKey":"0x... A signed receipt travels back the same way — the originating","payee":"0x... phone can","amountUsdt":"50000000000000000","min verify it came from our agent even over untrusted mesh hops
-
-```AmountCngn":"75000000000
-┌──────────────┐  BLE   ┌──────────────┐  BLE   ┌──────────────┐
-│000000000"}'
-  Payer phone │───────▶│```
-
-## Faucets (until Dec   Relay phone │───────▶│ Gateway phone│7)
-
-- CELO: code `PM2M4C` (0.25 per claim)
-- USD₮: code `Q
-│  (no signal) │        │  (no signalXO4ND` (0.10 per claim) │        │ (has internet)│
-│  Signs      )
-
-## Token │        │  For Addresses (Celo Mainnet)
-
-wards    │        │  Uploads     │
-│  voucher     │       | Token | Address |
-|-------|---------|
-| USD₮ | `0x48065fbBE2 │  voucher     │        │  voucher     │
-└──────────────┘5f71C9282ddf5e1cD6D6A8        └──────────────┘        └──────┬87483D5e` |
-| cNGN |───────┘
-                                                       │ HTTPS
-                                                       ▼
-                                                ┌──────────── `0xF6829D7393dAe2──┐
-                                                │ LoraPay Agent│
-                                                │ (this4509eb1E52eE8e572e2E2 server)│
-                                                │              │
-                                                │ 1. Verify sig│
-                                                │ 71a4f` |
-| Textile React2. Check expor | `0xa9AA0a647 │
-                                                │ 3. Textile FX│
-                                                │ 4. Send69cBed4d3B1Ceb4Df01 cNGN │
-                                                │ CdE915C235b3` |
-| ERC5. Sign rcpt │
-                                                └──────┬───────┘
-                                                       │
-                                                       ▼
-                                               -8004 Identity Registry | ┌──────────── `0x8──┐004A169FB
-                                                │  Recipient   │
-4a3325136EB29fA0ce                                                │  gets cNGN   │
-                                                └──────────────┘B6D2e539a432` |
-
-##
-```
+1. A Nigerian freelancer in a low-connectivity area approves a payout
+2. Their phone signs an **EIP-712 voucher locally** (biometric-gated via Android Keystore) — no internet needed
+3. The signed voucher travels via **Bluetooth mesh** through nearby phones until one with connectivity uploads it
+4. The LoraPay agent receives it at `POST /v1/voucher/offline`, verifies the signature, checks expiry and nonce replay protection
+5. The agent executes a **Textile FX swap** (USD₮ → cNGN) on Celo mainnet with an **ERC-8021 attribution tag**
+6. cNGN lands in the recipient's wallet; a **signed receipt** travels back the same way — the phone can verify it came from this agent even over untrusted mesh hops
 
 ### Why this matters for Nigeria
 
-- 40% of Nigerians live Hackathon
+- Large parts of Nigeria have intermittent or no mobile data
+- Freelancers earning USD need naira — but can't always be online
+- Bluetooth mesh works in markets, buses, villages — anywhere people are near each other
+- The session-key wallet's spend cap and expiry mean a stolen phone can't drain funds
 
-- **Event:** [Agents Open for Business](https://www in areas with intermittent or no mobile data
-- Freelancers earning.loops.house/ USD need to convert to naira — but canagents-open-for-business)
-- **Deadline:** Dec 't always7, 2026, 09:00 GMT
- be online
-- Bluetooth mesh works- **Network:** in markets Celo Mainnet
-- **Attrib, buses, villagesution Tag:** Wired — anywhere people are into every transaction's calldata via `agent/src/lib/at near eachtribution.ts`
- other
-- The session-key wallet's- **ERC-8004 spend cap and expiry mean:** Registered via `agent/src/register-erc a stolen phone can't drain funds8004.ts`
+## Onchain Facts (verified)
+
+| Item | Value |
+|---|---|
+| Network | Celo Mainnet (chain 42220) |
+| Agent wallet | `0x6267b0aA39dE12113c204Ebb89fE2d77D4eBaAcE` |
+| ERC-8004 Agent ID | **10274** |
+| Registration tx | [`0x293e7958af60cf75bca32545af375d9f36a23520635988f68f77d2d2543006cc`](https://celoscan.io/tx/0x293e7958af60cf75bca32545af375d9f36a23520635988f68f77d2d2543006cc) |
+| Verify identity | [8004scan.io/agent/0x6267…AcE](https://8004scan.io/agent/0x6267b0aA39dE12113c204Ebb89fE2d77D4eBaAcE) |
+| Attribution tag | `0x5947cf03` (ERC-8021 suffix appended to every tx's calldata) |
+| Metadata URI | [agent-metadata.json](https://raw.githubusercontent.com/chimaken/lorapay-celo-agent/master/agent-metadata.json) |
+
+### Honest note on the swap tx
+
+The Textile FX RFQ integration is complete and verified live: the TakerControl EIP-712 proof (domain `Textile Taker Control v1`, no verifyingContract) authenticates successfully with the Textile API, and the quote → approve → tagged-broadcast flow is implemented in `agent/src/lib/textile.ts`. The API's minimum sell size is 1.0 USD₮, but the hackathon faucet was limited to 0.1 USD₮ per wallet ("Already Dripped"), so the one-time swap tx could not be funded within the event window. The ERC-8004 registration (above) carries our attribution tag and demonstrates the full tx-building path on mainnet.
+
+## Tracks
+
+- **Stablecoin Corridors (Textile FX)** — tagged USD₮ → cNGN conversion reaching independent Nigerian recipients (RFQ flow implemented; see note above)
+- **Altana Smart Agentic Wallets** — session-key wallet with onchain spend cap, contract allowlist, expiry, revocable in one tx (`contracts/src/SessionKeyWallet.sol`)
+
+## Architecture
+
+```
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────────┐
+│  Payer / API    │────▶│  LoraPay Agent   │────▶│  Textile FX RFQ API │
+│  (sends USD₮)   │     │  (Hono server)   │     │  (signed order)     │
+└─────────────────┘     │                  │     └─────────────────────┘
+                        │  ┌────────────┐  │              │
+   ┌─────────────────┐  │  │ Attribution│  │              ▼
+   │ Offline Voucher │──│  │ Tag (8021) │  │     ┌─────────────────┐
+   │ (BLE mesh relay)│  │  └────────────┘  │     │  cNGN → Recipient│
+   └─────────────────┘  │  ┌────────────┐  │     │  (Nigerian wallet)│
+                        │  │ Session Key│  │     └─────────────────┘
+                        │  │ Wallet     │  │
+                        │  └────────────┘  │
+                        │  ┌────────────┐  │
+                        │  │ ERC-8004   │  │
+                        │  │ Identity   │  │
+                        │  └────────────┘  │
+                        └──────────────────┘
+```
+
+### Offline voucher flow
+
+```
+┌──────────────┐  BLE   ┌──────────────┐  BLE   ┌──────────────┐
+│ Payer phone  │───────▶│ Relay phone  │───────▶│ Gateway phone│
+│ (no signal)  │        │ (no signal)  │        │ (internet)   │
+│ Signs voucher│        │ Forwards     │        │ Uploads      │
+└──────────────┘        └──────────────┘        └──────┬───────┘
+                                                       │ HTTPS
+                                                       ▼
+                                            ┌──────────────────┐
+                                            │ LoraPay Agent    │
+                                            │ 1. Verify sig    │
+                                            │ 2. Check expiry  │
+                                            │ 3. Textile FX    │
+                                            │ 4. Send cNGN     │
+                                            │ 5. Sign receipt  │
+                                            └────────┬─────────┘
+                                                     ▼
+                                            ┌──────────────────┐
+                                            │ Recipient        │
+                                            │ gets cNGN        │
+                                            └──────────────────┘
+```
+
+## Project Structure
+
+```
+contracts/              # Foundry Solidity contracts
+  src/
+    SessionKeyWallet.sol   # Altana-compatible agentic wallet (cap/allowlist/expiry/revoke)
+    AttributionTag.sol     # ERC-8021 tag helper
+agent/                  # TypeScript settlement server
+  src/
+    index.ts               # Hono HTTP API (payout + offline voucher + x402)
+    register-erc8004.ts    # ERC-8004 identity registration (used, Agent ID 10274)
+    swap-when-ready.ts     # Watcher: polls balance, fires tagged swap at threshold
+    lib/
+      attribution.ts       # ERC-8021 tag wiring
+      textile.ts           # Textile FX RFQ flow (TakerControl proof, quote, tagged broadcast)
+      voucher.ts           # Offline voucher verify + settle (EIP-712, nonce replay guard)
+web/                    # Dashboard
+.agents/                # Hackathon skill file
+agent-metadata.json     # ERC-8004 metadata (hosted on GitHub raw)
+```
+
+## API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/` | Dashboard |
+| GET | `/health` | Health check + attribution tag |
+| POST | `/v1/payout` | Online USD₮ → cNGN payout via Textile FX RFQ |
+| POST | `/v1/voucher/offline` | **Settle an offline-signed voucher (the innovation)** |
+| POST | `/v1/voucher/create-demo` | Create a test voucher (simulates phone signing) |
+| POST | `/v1/pay` | x402 payment endpoint (HTTP 402 flow) |
+| GET | `/v1/balance/:addr` | Check USD₮ or cNGN balance |
+
+## Quick Start
+
+```bash
+# 1. Copy env and fill in your agent wallet key
+cp .env.example .env
+
+# 2. Install agent dependencies
+cd agent && npm install
+
+# 3. Run the agent
+npm run dev
+
+# 4. Test the offline voucher flow (simulates phone-side signing)
+curl -X POST http://localhost:3000/v1/voucher/create-demo \
+  -H "Content-Type: application/json" \
+  -d '{"sessionPrivateKey":"0x...","payee":"0x...","amountUsdt":"50000000000000000","minAmountCngn":"75000000000000000000"}'
+
+# 5. Settle the offline voucher (simulates mesh relay upload)
+curl -X POST http://localhost:3000/v1/voucher/offline \
+  -H "Content-Type: application/vnd.lorapay.voucher+json" \
+  -d '{"nonce":"0x...","sessionKey":"0x...","payee":"0x...","amountUsdt":"50000000000000000","minAmountCngn":"75000000000000000000","createdAt":1733300000,"expiresAt":1733303600,"signature":"0x..."}'
+```
+
+## Token Addresses (Celo Mainnet)
+
+| Token | Address | Decimals |
+|-------|---------|----------|
+| USD₮ | `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` | 6 |
+| cNGN | `0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f` | 18 |
+| Textile LimitOrderReactor | `0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3` | — |
+| ERC-8004 Identity Registry | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` | — |
+
+## Hackathon
+
+- **Event:** [Agents Open for Business](https://www.loops.house/agents-open-for-business)
+- **Submission deadline:** Dec 7, 2026, 09:00 GMT
+- **Network:** Celo Mainnet
+- **ERC-8021 attribution:** tag `0x5947cf03` appended to every transaction's calldata in `agent/src/lib/attribution.ts`

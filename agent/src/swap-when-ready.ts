@@ -5,7 +5,11 @@
  * Run: npx tsx src/swap-when-ready.ts
  */
 
-import "dotenv/config";
+import { config } from "dotenv";
+import { resolve, dirname } from "path";
+import { fileURLToPath } from "url";
+config({ path: resolve(dirname(fileURLToPath(import.meta.url)), "../../.env") }); // .env lives at the repo root
+
 import { formatUnits, type Hex } from "viem";
 import { swapUsdtToCngn, getUsdtBalance, getCngnBalance, TOKENS } from "./lib/textile.js";
 
