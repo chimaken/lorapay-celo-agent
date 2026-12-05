@@ -1,4 +1,5 @@
 {
+  "buildCommand": "cd agent && npm install && npm run build",
   "rewrites": [
     { "source": "/health", "destination": "/api" },
     { "source": "/v1/(.*)", "destination": "/api" }
