@@ -7,7 +7,8 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0a0a; color: #e5e5e5; min-height: 100vh; }
-    .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 2rem; border-bottom: 1px solid #2a2a4a; }
+    .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 2rem; border-bottom: 1px solid #2a2a4a; display: flex; align-items: center; gap: 1.25rem; }
+    .header .logo { flex-shrink: 0; }
     .header h1 { font-size: 1.5rem; color: #fbbf24; }
     .header p { color: #9ca3af; margin-top: 0.5rem; font-size: 0.875rem; }
     .badge { display: inline-block; background: #065f46; color: #6ee7b7; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; margin-top: 0.5rem; }
@@ -39,15 +40,22 @@
 </head>
 <body>
   <div class="header">
-    <h1>LoraPay Naija Agent</h1>
-    <p>Offline-capable naira payment agent on Celo mainnet</p>
-    <span class="badge">Agents Open for Business Hackathon</span>
+    <svg class="logo" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+      <rect x="1" y="1" width="50" height="50" rx="12" fill="#059669" stroke="#0a0a0a" stroke-width="1"/>
+      <text x="24" y="32" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#ffffff" text-anchor="middle">LP</text>
+      <text x="41" y="46" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#fbbf24" text-anchor="middle">&#8358;</text>
+    </svg>
+    <div>
+      <h1>LoraPay Naija Agent</h1>
+      <p>Offline-capable naira payment agent on Celo mainnet</p>
+      <span class="badge">Agents Open for Business Hackathon</span>
+    </div>
   </div>
 
   <div class="container">
     <div class="innovation-banner">
       <h3>Offline-First Payments</h3>
-      <p>Payers with no internet sign vouchers on their phone. Vouchers travel via Bluetooth mesh through nearby phones. When any relay hits the internet, this agent settles the USD₮ → cNGN conversion on Celo mainnet. No other hackathon submission does this.</p>
+      <p>Payers with no internet sign vouchers on their phone. Vouchers travel via Bluetooth mesh through nearby phones. When any relay reaches the internet, this agent settles the USD₮ to cNGN conversion on Celo mainnet.</p>
     </div>
 
     <div class="stats">

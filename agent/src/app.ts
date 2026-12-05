@@ -131,14 +131,11 @@ app.get("/v1/balance/:address", async (c) => {
   }
 });
 
-// ─── Offline Voucher Settlement (THE INNOVATION) ──────────────────────
+// ─── Offline voucher settlement ───────────────────────────────────────
 //
-// A payer with no internet signs a voucher on their phone (biometric-gated),
-// the voucher travels via BLE mesh through nearby phones, and when any
-// relay phone hits the internet, it POSTs the voucher here. We verify the
-// EIP-712 signature, check expiry/nonce, execute the Textile FX swap
-// (USD₮ → cNGN) on Celo mainnet, and return a signed receipt that travels
-// back the same way.
+// Accepts a voucher signed on a phone with no internet and relayed over
+// Bluetooth mesh. Verifies signature, expiry and nonce, settles through
+// Textile FX, returns an agent-signed receipt.
 //
 // Content-Type: application/vnd.lorapay.voucher+json
 

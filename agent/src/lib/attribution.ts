@@ -1,18 +1,16 @@
 /**
- * Attribution tag wiring for ERC-8021 compliance.
+ * ERC-8021 attribution suffix.
  *
- * CRITICAL: This tag MUST be appended to every transaction's calldata
- * BEFORE the transaction is sent. Untagged transactions never count.
+ * Every transaction the agent sends carries the event tag celo_056e29532343
+ * as a calldata suffix. Untagged transactions are not credited, so this is
+ * wired into the tx-building code before anything is broadcast.
  *
- * Official tag assigned by Loops House: celo_056e29532343
- * Source: loops.house "REQUIRED FOR THIS EVENT" modal.
+ * Suffix layout (read from the end of calldata):
+ *   schemaData = tag string ASCII + length byte
+ *   schemaId   = 0x00
+ *   ercMarker  = 0x8021 repeated 8 times (16 bytes)
  *
- * ERC-8021 suffix layout (25+ bytes, read backwards from calldata end):
- *   schemaData  = codes.join(',') ASCII + codesLength (1 byte)
- *   schemaId    = 0x00
- *   ercMarker   = 0x80218021802180218021802180218021 (16 bytes)
- *
- * Verified on-chain: tx 0x3c10399f6a0cdec082b9acfe6f7bca812c3db8eea9cf6f0bef83b1ae01ce92be
+ * First tagged transaction: 0x3c10399f6a0cdec082b9acfe6f7bca812c3db8eea9cf6f0bef83b1ae01ce92be
  */
 
 const OFFICIAL_TAG = "celo_056e29532343";

@@ -4,7 +4,7 @@ Offline-capable naira payment agent on **Celo mainnet** — built for the [Agent
 
 Adapts the Bridgewise Aevum Pay architecture — offline-signed payment vouchers carried over a Bluetooth mesh, settled by a gas-paying settlement agent — to Celo with a naira-corridor focus.
 
-## The Innovation: Offline-First Payments
+## Offline-First Payments
 
 Every other submission is an online-only agent. LoraPay works **when the payer has no internet**:
 
@@ -118,7 +118,7 @@ agent-metadata.json     # ERC-8004 metadata (hosted on GitHub raw)
 | GET | `/` | Dashboard |
 | GET | `/health` | Health check + attribution tag |
 | POST | `/v1/payout` | Online USD₮ → cNGN payout via Textile FX RFQ |
-| POST | `/v1/voucher/offline` | **Settle an offline-signed voucher (the innovation)** |
+| POST | `/v1/voucher/offline` | Settle an offline-signed voucher relayed over mesh |
 | POST | `/v1/voucher/create-demo` | Create a test voucher (simulates phone signing) |
 | POST | `/v1/pay` | x402 payment endpoint (HTTP 402 flow) |
 | GET | `/v1/balance/:addr` | Check USD₮ or cNGN balance |

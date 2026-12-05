@@ -1,11 +1,11 @@
 /**
- * Textile FX integration — USD₮ → cNGN conversion via RFQ API with attribution tags.
+ * Textile FX integration: USD₮ to cNGN through the RFQ API.
  *
- * Uses Textile's request-for-quote mechanism on Celo mainnet.
- * Flow: sign TakerControl proof → request quote → approve → broadcast tagged swap tx.
- * The attribution tag is appended to transactions.swap.data BEFORE sending.
+ * Flow: sign the TakerControl proof, request a quote, broadcast the
+ * approval, then broadcast the swap transaction with the ERC-8021 suffix
+ * appended to the calldata.
  *
- * IMPORTANT: USD₮ on Celo uses 6 decimals (not 18).
+ * USD₮ on Celo has 6 decimals, cNGN has 18.
  */
 
 import {

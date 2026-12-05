@@ -1,14 +1,10 @@
 /**
- * Offline Voucher System — THE INNOVATION
+ * Offline payment vouchers.
  *
- * Ported from Bridgewise Aevum Pay's offline payment architecture.
- * A payer with no internet signs a voucher on their phone (biometric-gated),
- * the voucher travels via BLE mesh or gets queued locally, and when any
- * relay phone hits the internet, this agent picks it up, verifies the
- * signature, executes the Textile FX swap (USD₮ → cNGN), and sends cNGN
- * to the recipient.
- *
- * No other hackathon submission has this offline-first payment layer.
+ * A payer signs an EIP-712 voucher on their phone without internet. The
+ * voucher reaches this agent over a Bluetooth mesh relay. The agent verifies
+ * the signature, expiry and nonce, settles the payment through Textile FX,
+ * and returns a receipt signed by the agent wallet.
  */
 
 import {
