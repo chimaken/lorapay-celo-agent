@@ -2,7 +2,9 @@
 
 Offline-capable naira payment agent on **Celo mainnet** — built for the [Agents Open for Business](https://www.loops.house/agents-open-for-business) hackathon (Loops House / Celo, Dec 2026).
 
-Adapts the Bridgewise Aevum Pay architecture — offline-signed payment vouchers carried over a Bluetooth mesh, settled by a gas-paying settlement agent — to Celo with a naira-corridor focus.
+Adapts a previously developed offline-payment architecture — offline-signed payment vouchers carried over a Bluetooth mesh, settled by a settlement agent — to Celo with a naira-corridor focus.
+
+> **Patent pending.** The offline voucher and mesh settlement architecture described here is subject to a pending patent application. All rights reserved. No license is granted to use, copy, or distribute this code or the underlying method.
 
 ## Offline-First Payments
 

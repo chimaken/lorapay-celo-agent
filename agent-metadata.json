@@ -1,7 +1,7 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "LoraPay Naija Agent",
-  "description": "Offline-capable naira payment agent that converts USD₮ to cNGN via Textile FX on Celo mainnet. Adapts Bridgewise Aevum Pay architecture for Nigerian freelancer and merchant payouts.",
+  "description": "Offline-capable naira payment agent that converts USD₮ to cNGN via Textile FX on Celo mainnet. Settles offline-signed payment vouchers relayed over Bluetooth mesh for Nigerian freelancer and merchant payouts. Patent pending.",
   "services": [
     {
       "name": "payout",
